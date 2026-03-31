@@ -1,0 +1,29 @@
+{
+  "name": "search-agora-lb",
+  "version": "1.0.0",
+  "description": "Production Load Balancer with Redis Cache for SearchAgora",
+  "main": "src/app.js",
+"scripts": {
+  "start": "node app.js",
+  "dev": "nodemon app.js",
+  "start:mock": "node constants/test.server.js",
+  "start:lb": "node app.js",
+  "start:loadtest": "node LoadTest.js",
+  "test": "node --check app.js services/*.js controllers/*.js"
+},
+  "keywords": [
+    "load-balancer",
+    "redis",
+    "hyperstack",
+    "devops"
+  ],
+  "author": "Syed Rahmat Shah",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "crypto": "^1.0.1",
+    "dotenv": "^16.0.0",
+    "http-proxy": "^1.18.1",
+    "ioredis": "^5.3.2"
+  }
+}
