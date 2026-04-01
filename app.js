@@ -4,7 +4,7 @@ const CacheService = require("./services/cache.service");
 const ProxyService = require("./services/proxy.service");
 const HealthService = require("./services/health.service");
 const LBController = require("./controllers/lb.controller");
-const rateLimiter = require("./services/ratelimit.service");
+const RateLimitService = require("./services/ratelimit.service");
 let port = CONFIG.port;
 
 // Initial State
@@ -32,9 +32,10 @@ const cache = new CacheService(CONFIG);
 const proxy = new ProxyService(state);
 const health = new HealthService(state);
 const controller = new LBController(state, cache, health);
+const rate=new RateLimitService(cache);
 
 async function handleRequest(req, res) {
-  const throttled = await rateLimiter.isRateLimited(req);
+  const throttled = await rate.isRateLimited(req);
   if (throttled) {
     res.writeHead(429, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({ error: "Too Many Requests" }));
@@ -110,7 +111,7 @@ server.on("error", (err) => {
   }
 });
 
-server.listen(port, "127.0.0.1", () => {
+server.listen(port, "0.0.0.0", () => {
   console.log(`\nSearchAgora LB Running on port ${port}\n`);
   health.start();
 });
