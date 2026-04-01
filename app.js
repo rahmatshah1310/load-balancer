@@ -68,21 +68,30 @@ async function handleRequest(req, res) {
     }
 
     // Cache Miss Interception
-    server.activeConns++;
-    const _end = res.end.bind(res);
-    let responseBody = "";
-    res.write = (chunk) => {
-      responseBody += chunk;
-      return res.write(chunk);
-    };
-    res.end = async (chunk) => {
-      if (chunk) responseBody += chunk;
-      proxy.recordResponseTime(server, Date.now() - start);
-      server.activeConns = Math.max(0, server.activeConns - 1);
-      if (res.statusCode === 200)
-        await cache.set(key, responseBody, CONFIG.cacheTTL);
-      _end(chunk);
-    };
+   // Cache Miss Interception
+   server.activeConns++;
+    
+   const _write = res.write.bind(res); // 1. Store original write
+   const _end = res.end.bind(res);     // 2. Store original end
+   
+   let responseBody = "";
+
+   res.write = (chunk) => {
+     responseBody += chunk;
+     return _write(chunk); // 3. Call ORIGINAL write, not res.write
+   };
+
+   res.end = async (chunk) => {
+     if (chunk) responseBody += chunk;
+     proxy.recordResponseTime(server, Date.now() - start);
+     server.activeConns = Math.max(0, server.activeConns - 1);
+     
+     // 4. Save to cache ONLY if successful and body exists
+     if (res.statusCode === 200 && responseBody) {
+       await cache.set(key, responseBody, CONFIG.cacheTTL);
+     }
+     _end(chunk);
+   };
   } else {
     server.activeConns++;
     const _end = res.end.bind(res);
